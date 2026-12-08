@@ -7,6 +7,10 @@
   <a href="LICENSE" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="License: MIT" /></a>
 </p>
 
+<p align="center">
+  <img src="assets/preview.png" alt="Seedance Music Remover UI in DaVinci Resolve Studio" width="680" />
+</p>
+
 ---
 
 ## What It Does
