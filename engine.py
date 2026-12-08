@@ -57,12 +57,14 @@ def find_tool(name: str) -> str:
     candidates = [
         Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Links" / f"{name}.exe",
         Path(f"C:/ffmpeg/bin/{name}.exe"),
+        Path(f"/opt/homebrew/bin/{name}"),
+        Path(f"/usr/local/bin/{name}"),
     ]
     for c in candidates:
         if c.is_file():
             return str(c)
     raise FileNotFoundError(
-        f"{name} was not found on PATH. Please install FFmpeg (e.g. `winget install Gyan.FFmpeg`)."
+        f"{name} was not found on PATH. Install FFmpeg (Windows: `winget install Gyan.FFmpeg`, macOS: `brew install ffmpeg`)."
     )
 
 
@@ -227,18 +229,32 @@ def separate_file(
 
     ffmpeg_bin = find_tool("ffmpeg")
 
+    mps_available = hasattr(torch.backends, "mps") and torch.backends.mps.is_available()
+
     if device_pref == "auto":
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-    elif device_pref == "cuda":
-        if not torch.cuda.is_available():
-            emit("log", json_mode, message="CUDA requested but unavailable; falling back to CPU.")
-            device = "cpu"
-        else:
+        if torch.cuda.is_available():
             device = "cuda"
+        elif mps_available:
+            device = "mps"
+        else:
+            device = "cpu"
+    elif device_pref == "cuda":
+        if torch.cuda.is_available():
+            device = "cuda"
+        elif mps_available:
+            device = "mps"
+        else:
+            emit("log", json_mode, message="GPU requested but unavailable; falling back to CPU.")
+            device = "cpu"
     else:
         device = "cpu"
 
-    dev_label = f"CUDA ({torch.cuda.get_device_name(0)})" if device == "cuda" else "CPU"
+    if device == "cuda":
+        dev_label = f"CUDA ({torch.cuda.get_device_name(0)})"
+    elif device == "mps":
+        dev_label = "Apple Silicon GPU (MPS)"
+    else:
+        dev_label = "CPU"
     model_count = 3 if quality == "ensemble" else 1
 
     emit(
