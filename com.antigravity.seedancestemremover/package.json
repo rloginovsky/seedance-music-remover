@@ -1,0 +1,9 @@
+{
+    "name": "seedance-stem-remover",
+    "version": "2.0.0",
+    "description": "Local CDX23 cinematic stem remover for DaVinci Resolve Studio",
+    "main": "main.js",
+    "scripts": {
+        "start": "electron ."
+    }
+}

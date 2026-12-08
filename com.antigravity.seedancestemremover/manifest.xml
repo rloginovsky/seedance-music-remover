@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BlackmagicDesign>
+    <Plugin>
+        <Id>com.antigravity.seedancestemremover</Id>
+        <Name>Seedance Stem Remover</Name>
+        <Version>2.0</Version>
+        <Description>Local CDX23 cinematic stem separator (Dialogue, Effects, Music) with interactive waveform auditioning for DaVinci Resolve Studio.</Description>
+        <FilePath>main.js</FilePath>
+    </Plugin>
+</BlackmagicDesign>

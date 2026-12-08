@@ -1,0 +1,24 @@
+# Python virtual environment & caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Pre-trained CDX23 model weights (~162 MB, downloaded automatically from GitHub Releases)
+models/*.th
+models/*.tmp
+
+# Proprietary Blackmagic Design binary (copied locally from user's DaVinci Resolve Studio install by install.ps1)
+**/WorkflowIntegration.node
+
+# Machine-specific generated config & runtime logs
+**/config.json
+plugin.log
+*.log
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
