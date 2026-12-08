@@ -595,13 +595,15 @@
 
         const total = state.targets.length;
         let okCount = 0;
+        let lastError = '';
 
         try {
             for (let i = 0; i < total; i++) {
                 const target = state.targets[i];
                 const outdir = state.nextToClip ? target.dirPath : state.customFolder;
                 if (!outdir) {
-                    setStatus('Choose an output folder first.');
+                    lastError = 'Choose an output folder first.';
+                    setStatus(lastError, 0);
                     break;
                 }
 
@@ -617,8 +619,11 @@
                 });
 
                 if (!sepRes.ok) {
-                    appendLog(`Error: ${sepRes.error}`);
-                    setStatus(`Error: ${sepRes.error}`, 0);
+                    lastError = sepRes.error || 'Separation failed.';
+                    appendLog(`Error: ${lastError}`);
+                    setStatus(`Error: ${lastError}`, 0);
+                    logDrawer.classList.add('open');
+                    logContent.hidden = false;
                     continue;
                 }
 
@@ -636,12 +641,16 @@
 
             renderSelectedClip();
             await loadPreviewForActiveTarget();
-            setStatus(
-                autoApply
-                    ? `Done — ${okCount}/${total} clip${total > 1 ? 's' : ''} separated & applied.`
-                    : `Preview ready — watch & audition stems above, then click Apply to Timeline.`,
-                100
-            );
+            if (okCount === 0) {
+                setStatus(`Error: ${lastError || 'Separation failed.'}`, 0);
+            } else {
+                setStatus(
+                    autoApply
+                        ? `Done — ${okCount}/${total} clip${total > 1 ? 's' : ''} separated & applied.`
+                        : `Preview ready — watch & audition stems above, then click Apply to Timeline.`,
+                    100
+                );
+            }
         } finally {
             state.running = false;
             updateButtons();

@@ -15,7 +15,8 @@ function resolveEngineRoot() {
     const configPath = path.join(__dirname, 'config.json');
     try {
         if (fs.existsSync(configPath)) {
-            const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+            const raw = fs.readFileSync(configPath, 'utf8').replace(/^\uFEFF/, '');
+            const cfg = JSON.parse(raw);
             if (cfg && cfg.engineRoot && fs.existsSync(cfg.engineRoot)) {
                 return cfg.engineRoot;
             }

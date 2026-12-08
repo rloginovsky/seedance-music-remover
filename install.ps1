@@ -146,11 +146,17 @@ foreach ($f in $pluginFiles) {
 }
 
 # Copy Blackmagic Design's local WorkflowIntegration.node from user's own Resolve install
-Copy-Item -Force $ResolveWfNode (Join-Path $PluginDest "WorkflowIntegration.node")
+$destWfNode = Join-Path $PluginDest "WorkflowIntegration.node"
+if (-not (Test-Path $destWfNode) -or ((Get-Item $destWfNode).Length -ne (Get-Item $ResolveWfNode).Length)) {
+    Copy-Item -Force $ResolveWfNode $destWfNode
+} else {
+    Write-Host "  WorkflowIntegration.node already up to date." -ForegroundColor DarkGray
+}
 
-# Write portable config.json pointing to this repo folder
+# Write portable config.json (UTF-8 without BOM) pointing to this repo folder
 $cfg = @{ engineRoot = $RepoRoot } | ConvertTo-Json
-Set-Content -Path (Join-Path $PluginDest "config.json") -Value $cfg -Encoding UTF8
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText((Join-Path $PluginDest "config.json"), $cfg, $utf8NoBom)
 
 Write-Host ""
 Write-Host "==========================================================" -ForegroundColor Green
