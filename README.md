@@ -3,12 +3,8 @@
 **No matter how much you beg, Seedance 2.5 will still sneak in some funky piano or weird ambient music. Cut it off while keeping everything else in place!**
 
 <p>
-  <a href="https://youtube.com/romanloginovsky" target="_blank" rel="noopener noreferrer">
-    <img src="https://img.shields.io/badge/Support%20the%20Author-Subscribe%20on%20YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Subscribe on YouTube" />
-  </a>
-  <a href="LICENSE" target="_blank" rel="noopener noreferrer">
-    <img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="License: MIT" />
-  </a>
+  <a href="https://youtube.com/romanloginovsky" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/Support%20the%20Author-Subscribe%20on%20YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Subscribe on YouTube" /></a>&nbsp;
+  <a href="LICENSE" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="License: MIT" /></a>
 </p>
 
 ---
@@ -71,9 +67,7 @@ python3 engine.py --input clip.mp4 --stems no_music,dialog,effects,music
 If this plugin saves you time in the edit bay, subscribe on YouTube:
 
 <p>
-  <a href="https://youtube.com/romanloginovsky" target="_blank" rel="noopener noreferrer">
-    <img src="https://img.shields.io/badge/YouTube-youtube.com%2Fromanloginovsky-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Subscribe to Roman Loginovsky on YouTube" />
-  </a>
+  <a href="https://youtube.com/romanloginovsky" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/YouTube-youtube.com%2Fromanloginovsky-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Subscribe to Roman Loginovsky on YouTube" /></a>
 </p>
 
 ---
