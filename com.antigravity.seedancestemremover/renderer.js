@@ -251,15 +251,17 @@
     function updateButtons() {
         const hasTargets = state.targets.length > 0;
         const hasStems = state.selectedStems.size > 0;
-        const activeTarget = getActiveTarget();
-        const hasReadyResult = Boolean(getResultFor(activeTarget));
+        const allReady = hasTargets && state.targets.every((t) => {
+            const r = getResultFor(t);
+            return Boolean(r && r.stagedStems);
+        });
 
         previewOnlyBtn.disabled = state.running || !hasTargets || !hasStems;
         primaryActionBtn.disabled = state.running || !hasTargets || !hasStems;
         cancelBtn.hidden = !state.running;
         previewOnlyBtn.hidden = state.running;
 
-        if (hasReadyResult && state.targets.length === 1) {
+        if (allReady) {
             primaryActionBtn.textContent = state.placeOnTimeline ? 'Apply to Timeline' : 'Import to Media Pool';
         } else {
             primaryActionBtn.textContent = state.placeOnTimeline ? 'Separate & Apply' : 'Separate & Import';
@@ -578,16 +580,6 @@
         const stems = Array.from(state.selectedStems);
         if (state.targets.length === 0 || stems.length === 0) return;
 
-        // Fast-path: single clip already separated and all requested stems already exist -> apply immediately!
-        if (autoApply && state.targets.length === 1) {
-            const only = state.targets[0];
-            const prev = getResultFor(only);
-            if (prev && stems.every((s) => prev.outputs && prev.outputs[s])) {
-                await applyTarget(only, prev, stems);
-                return;
-            }
-        }
-
         stopPlayback(false);
         state.running = true;
         updateButtons();
@@ -607,6 +599,17 @@
                     break;
                 }
 
+                const cached = getResultFor(target);
+                const canReuseCached = autoApply && cached && cached.stagedStems &&
+                    stems.every((s) => cached.stagedStems[s]);
+
+                if (canReuseCached) {
+                    appendLog(`=== [${i + 1}/${total}] ${target.name} (using previewed stems) ===`);
+                    const ok = await applyTarget(target, cached, stems, outdir);
+                    if (ok) okCount++;
+                    continue;
+                }
+
                 appendLog(`=== [${i + 1}/${total}] ${target.name} ===`);
                 setStatus(`[${i + 1}/${total}] Separating ${target.name}...`, 2);
 
@@ -615,7 +618,8 @@
                     outdir,
                     stems,
                     quality: state.quality,
-                    device: state.device
+                    device: state.device,
+                    stageOnly: !autoApply
                 });
 
                 if (!sepRes.ok) {
@@ -633,7 +637,8 @@
                 }
 
                 if (autoApply) {
-                    await applyTarget(target, sepRes.result, stems);
+                    const ok = await applyTarget(target, sepRes.result, stems, outdir);
+                    if (!ok) continue;
                 }
 
                 okCount++;
@@ -646,8 +651,8 @@
             } else {
                 setStatus(
                     autoApply
-                        ? `Done — ${okCount}/${total} clip${total > 1 ? 's' : ''} separated & applied.`
-                        : `Preview ready — watch & audition stems above, then click Apply to Timeline.`,
+                        ? `Done — ${okCount}/${total} clip${total > 1 ? 's' : ''} applied to Resolve.`
+                        : `Preview ready — audition stems above, then click Apply to Timeline (instant).`,
                     100
                 );
             }
@@ -657,12 +662,14 @@
         }
     }
 
-    async function applyTarget(target, sepResult, stems) {
+    async function applyTarget(target, sepResult, stems, outdir) {
         setStatus(`Applying ${target.name} to DaVinci Resolve...`, 96);
         const res = await window.stemAPI.applyToTimeline({
             targetId: target.id,
             stems,
-            outputs: sepResult.outputs,
+            outputs: sepResult.outputs || {},
+            stagedStems: sepResult.stagedStems || {},
+            outdir,
             placeOnTimeline: state.placeOnTimeline,
             replaceOriginal: state.replaceOriginal,
             replaceMode: state.replaceMode,
@@ -671,10 +678,11 @@
         (res.logs || []).forEach(appendLog);
         if (!res.ok) {
             appendLog(`Apply error: ${res.message}`);
-            setStatus(`Apply failed: ${res.message}`);
-        } else {
-            setStatus(`Applied ${target.name} to Resolve.`, 100);
+            setStatus(`Apply failed: ${res.message}`, 0);
+            return false;
         }
+        setStatus(`Applied ${target.name} to Resolve.`, 100);
+        return true;
     }
 
     // -----------------------------------------------------------------------

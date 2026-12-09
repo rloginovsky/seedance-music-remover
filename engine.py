@@ -216,6 +216,7 @@ def separate_file(
     overlap: float,
     models_dir: Path,
     preview_dir: Path | None,
+    stage_only: bool,
     json_mode: bool,
 ) -> dict:
     import numpy as np
@@ -334,22 +335,25 @@ def separate_file(
             "no_music": accum["dialog"] + accum["effects"],
         }
 
-        outdir.mkdir(parents=True, exist_ok=True)
         base_name = input_path.stem
         outputs = {}
 
-        emit("progress", json_mode, percent=90.0, message="Writing 32-bit float WAV stems...")
-        for stem_key in requested_stems:
-            if stem_key not in stems_data:
-                continue
-            out_path = outdir / f"{base_name}_{stem_key}.wav"
-            sf.write(str(out_path), stems_data[stem_key].T, SAMPLE_RATE, subtype="FLOAT")
-            outputs[stem_key] = str(out_path)
+        if not stage_only:
+            outdir.mkdir(parents=True, exist_ok=True)
+            emit("progress", json_mode, percent=90.0, message="Writing 32-bit float WAV stems...")
+            for stem_key in requested_stems:
+                if stem_key not in stems_data:
+                    continue
+                out_path = outdir / f"{base_name}_{stem_key}.wav"
+                sf.write(str(out_path), stems_data[stem_key].T, SAMPLE_RATE, subtype="FLOAT")
+                outputs[stem_key] = str(out_path)
 
-        # Write lightweight 16-bit preview files if requested (for live in-UI A/B & stem auditioning)
+        # Write lightweight 16-bit preview files + all 4 lossless 32-bit float staged stems
+        # so Apply to Timeline is instant for ANY stem combination without re-running the AI model
         previews = {}
+        staged_stems = {}
         if preview_dir is not None:
-            emit("progress", json_mode, percent=95.0, message="Building interactive waveform previews...")
+            emit("progress", json_mode, percent=94.0, message="Caching lossless stems & interactive previews...")
             preview_dir.mkdir(parents=True, exist_ok=True)
             preview_map = {
                 "original": orig_ch_first,
@@ -361,6 +365,11 @@ def separate_file(
                 p_path = preview_dir / f"{p_key}.wav"
                 sf.write(str(p_path), np.clip(p_arr.T, -1.0, 1.0), SAMPLE_RATE, subtype="PCM_16")
                 previews[p_key] = str(p_path)
+
+            for s_key in VALID_STEMS:
+                s_path = preview_dir / f"float_{s_key}.wav"
+                sf.write(str(s_path), stems_data[s_key].T, SAMPLE_RATE, subtype="FLOAT")
+                staged_stems[s_key] = str(s_path)
 
         # Compute normalized peaks for each lane (scaled relative to original mix peak so
         # quiet stems visually look quieter than loud stems, just like a real DAW!)
@@ -394,6 +403,7 @@ def separate_file(
         percent=100.0,
         message=f"Done in {elapsed:.1f}s ({duration_sec:.1f}s audio).",
         outputs=outputs,
+        stagedStems=staged_stems,
         previews=previews,
         waveforms=waveforms,
         duration=duration_sec,
@@ -413,7 +423,8 @@ def parse_args():
     p.add_argument("--shifts", type=int, default=1)
     p.add_argument("--overlap", type=float, default=0.25)
     p.add_argument("--models-dir", default=str(Path(__file__).resolve().parent / "models"))
-    p.add_argument("--preview-dir", default="", help="Optional temp directory for 16-bit preview WAVs")
+    p.add_argument("--preview-dir", default="", help="Optional temp directory for 16-bit preview & staged 32-bit WAVs")
+    p.add_argument("--stage-only", action="store_true", help="Only write to preview-dir (do not write to outdir yet)")
     p.add_argument("--json-progress", action="store_true")
     return p.parse_args()
 
@@ -440,6 +451,7 @@ def main():
             overlap=args.overlap,
             models_dir=Path(args.models_dir),
             preview_dir=preview_dir,
+            stage_only=args.stage_only,
             json_mode=args.json_progress,
         )
     except Exception as exc:

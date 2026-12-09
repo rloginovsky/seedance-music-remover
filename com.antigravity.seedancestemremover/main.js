@@ -390,7 +390,9 @@ async function handleApplyToTimeline(_event, payload) {
     const {
         targetId,
         stems,
-        outputs,
+        outputs = {},
+        stagedStems = {},
+        outdir,
         placeOnTimeline,
         replaceOriginal,
         replaceMode,
@@ -410,10 +412,29 @@ async function handleApplyToTimeline(_event, payload) {
     const mediaPool = await project.GetMediaPool();
     const tl = await project.GetCurrentTimeline();
 
+    // 0. Materialize any requested stems from staged 32-bit float cache into final output folder
+    const finalOutDir = outdir || path.dirname(target.filePath);
+    const baseName = path.parse(target.filePath).name;
+    const resolvedOutputs = { ...outputs };
+
+    for (const stemKey of stems) {
+        const existingPath = resolvedOutputs[stemKey];
+        if (existingPath && fs.existsSync(existingPath)) continue;
+        const stagedPath = stagedStems[stemKey];
+        if (stagedPath && fs.existsSync(stagedPath)) {
+            fs.mkdirSync(finalOutDir, { recursive: true });
+            const destPath = path.join(finalOutDir, `${baseName}_${stemKey}.wav`);
+            fs.copyFileSync(stagedPath, destPath);
+            resolvedOutputs[stemKey] = destPath;
+            logs.push(`Saved [${stemKey}]: ${destPath}`);
+            writeLog('INFO', `Materialized staged stem [${stemKey}] -> ${destPath}`);
+        }
+    }
+
     // 1. Import WAVs to Media Pool ("Seedance Stems" bin)
     const importedMap = {};
     for (const stemKey of stems) {
-        const wavPath = outputs[stemKey];
+        const wavPath = resolvedOutputs[stemKey];
         if (!wavPath || !fs.existsSync(wavPath)) continue;
         const mpClip = await importWavToStemsBin(mediaPool, wavPath);
         if (mpClip) {
@@ -592,6 +613,7 @@ function handleSeparate(_event, opts) {
             '--quality', opts.quality || 'ensemble',
             '--device', opts.device || 'auto',
             '--preview-dir', previewDir,
+            ...(opts.stageOnly ? ['--stage-only'] : []),
             '--json-progress'
         ];
 
